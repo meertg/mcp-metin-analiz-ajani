@@ -126,7 +126,7 @@ Ajan: Yorumun duygusu olumlu.
 uv run python scripts/run_scenarios.py
 ```
 
-5 senaryoyu (tek araç, çoklu araç, ara sonuca göre karar, araçsız istek, başarısız çağrı) çalıştırır
+6 senaryoyu (tek araç, çoklu araç, ara sonuca göre karar, araçsız istek, başarısız çağrı ve tekrar deneme, geçersiz kullanıcı isteği) çalıştırır
 ve sonuç tablosunu (her senaryonun süresiyle birlikte) [results/scenarios.md](results/scenarios.md) dosyasına yazar.
 
 ## MCP Server'ı Ayrıca Çalıştırma

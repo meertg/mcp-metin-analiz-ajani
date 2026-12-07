@@ -1,4 +1,4 @@
-"""5 test senaryosunu agent ile çalıştırır, sonucu results/scenarios.md'ye tablo olarak yazar.
+"""6 test senaryosunu agent ile çalıştırır, sonucu results/scenarios.md'ye tablo olarak yazar.
 
 Çalıştırma:
     uv run python scripts/run_scenarios.py
@@ -36,6 +36,11 @@ SCENARIOS = [
      "Şu metindeki en sık geçen 100 anahtar kelimeyi text_statistics ile listele: "
      "\"Yapay zeka eğitimde hızla yaygınlaşıyor. Öğretmenler yapay zeka araçlarıyla ders planı hazırlıyor, "
      "öğrenciler ise yapay zeka destekli uygulamalarla pratik yapıyor.\""),
+    # Beklenen: araç hata verir, agent geçersiz alanı ve geçerli alanları açıklar; kullanıcının
+    # açık talimatıyla çelişeceği için başka alanla tekrar denemeye zorlamaz.
+    ("6. Geçersiz kullanıcı isteği",
+     "Şu metinden 'adres' alanını çıkar (extract_information aracında fields olarak 'adres' kullan): "
+     "\"Ofisimiz Kadıköy'de, bize info@firma.com üzerinden yazabilirsiniz.\""),
 ]
 
 
