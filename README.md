@@ -9,7 +9,7 @@ Proje iki kısımdan oluşur (ayrıntılar: [PROJE_PLANI.md](PROJE_PLANI.md)):
 | Kısım | İçerik | Durum |
 |---|---|---|
 | 1 | MCP Server + 4 MCP aracı + testler | ✅ Tamamlandı |
-| 2 | LLM agent, MCP Client döngüsü, test senaryoları, rapor/sunum | ⏳ Bekliyor |
+| 2 | LLM agent (Ollama / Gemini), MCP Client döngüsü, test senaryoları | ✅ Kod tamamlandı (rapor/sunum bekliyor) |
 
 ## Gereksinimler
 
@@ -22,7 +22,33 @@ Proje iki kısımdan oluşur (ayrıntılar: [PROJE_PLANI.md](PROJE_PLANI.md)):
 uv sync
 ```
 
-`uv` kullanmadan: `python3.12 -m venv .venv && source .venv/bin/activate && pip install "mcp[cli]>=2.3,<3" pytest`
+`uv` kullanmadan: `python3.12 -m venv .venv && source .venv/bin/activate && pip install "mcp[cli]>=2.3,<3" google-genai ollama python-dotenv pytest`
+
+### LLM ayarları (.env)
+
+Agent iki LLM sağlayıcısını destekler; seçim `.env` içindeki `LLM_PROVIDER` ile yapılır.
+Ayarlar ve anahtarlar kaynak koda gömülmez:
+
+```bash
+cp .env.example .env
+```
+
+| Değişken | Açıklama |
+|---|---|
+| `LLM_PROVIDER` | `ollama` (varsayılan, yerel) veya `gemini` |
+| `OLLAMA_MODEL` / `OLLAMA_FALLBACK_MODEL` | Ana / yedek yerel model (varsayılan `qwen3.5:9b-q4_K_M` / `qwen3.5:4b-q4_K_M`) |
+| `GEMINI_API_KEY` | Yalnızca Gemini için (https://aistudio.google.com/apikey) |
+| `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL` | Ana / yedek Gemini modeli |
+
+**Ollama (önerilen, kota yok):** [Ollama](https://ollama.com)'yı kurun ve modelleri indirin:
+
+```bash
+ollama pull qwen3.5:9b-q4_K_M
+ollama pull qwen3.5:4b-q4_K_M
+```
+
+9B model 8 GB VRAM'li bir GPU'ya (ör. RTX 4060) sığar. Qwen'in düşünme modu kapalıdır (`think=False`),
+böylece her adım birkaç saniye sürer. Gemini'nin ücretsiz katmanı günlük istek sınırı nedeniyle demo için kısıtlıdır.
 
 ## Proje Yapısı
 
@@ -30,8 +56,14 @@ uv sync
 server/
   nlp_tools.py              # Araçların saf Python implementasyonu (MCP'den bağımsız)
   text_analysis_server.py   # MCP Server (MCPServer, stdio) – araçları MCP Tool olarak sunar
+agent/
+  agent.py                  # MCP Client + LLM (Ollama/Gemini) + ReAct döngüsü (run_agent)
+  main.py                   # Terminal arayüzü (input döngüsü)
 scripts/
   inspect_server.py         # MCP Client ile araç keşfi + örnek çağrılar (demo / sağlık kontrolü)
+  run_scenarios.py          # 5 test senaryosunu çalıştırıp results/scenarios.md'yi üretir
+results/
+  scenarios.md              # Senaryo sonuç tablosu
 tests/
   test_nlp_tools.py         # Fonksiyon seviyesinde birim testleri
   test_mcp_server.py        # MCP protokolü üzerinden uçtan uca testler
@@ -55,7 +87,49 @@ aralık dışı `top_n`, eksik parametre) MCP sonucunda `is_error=true` ve **aç
 mesajla** döner (ör. `Geçersiz alan(lar): adres. Geçerli alanlar: dates, emails, ...`).
 Böylece agent hatayı okuyup düzeltilmiş argümanlarla yeniden deneyebilir.
 
-## Çalıştırma
+## Agent'ı Çalıştırma (Kısım 2)
+
+```bash
+uv run python -m agent.main
+```
+
+Agent başlarken MCP Server'ı alt süreç olarak (stdio) başlatır, `list_tools` ile araçları keşfeder
+ve LLM'e tool şeması olarak verir. Her adımda çağrılan araç, argümanları ve dönen sonuç yazdırılır:
+
+```
+Siz: Şu yorumun duygusu ne? "Ürün harika, çok memnunum."
+[adım 1] → analyze_sentiment({"text": "Ürün harika, çok memnunum."})
+[adım 1] ← {"label": "olumlu", "score": 1.0, ...}
+
+Ajan: Yorumun duygusu olumlu.
+(adım: 2, çağrılan araçlar: analyze_sentiment)
+```
+
+### Agent döngüsü
+
+1. Kullanıcı mesajı konuşma geçmişine eklenir, LLM'e geçmiş + araç şemaları gönderilir.
+2. LLM araç isterse araç **MCP `call_tool`** ile çağrılır, sonuç LLM'e geri verilir, LLM tekrar karar verir.
+3. LLM araç istemezse cevabı nihai cevaptır (görev tamam). En fazla 8 adım (`MAX_STEPS`).
+4. State: konuşma geçmişi (istekler arasında korunur) + çağrılan araçlar listesi (araç, argüman, sonuç, `is_error`).
+5. Hata yönetimi: `is_error=true` dönen sonuç LLM'e hata olarak iletilir, LLM argümanı
+   düzeltip tekrar deneyebilir. 429 (rate limit), 503 (model yoğun) hatalarında ve zaman aşımında
+   (Gemini 60 sn, Ollama 180 sn) 5/10 sn bekleyip yeniden denenir; yine başarısız olursa yedek modele
+   (`*_FALLBACK_MODEL`) geçilir. Diğer LLM ve MCP bağlantı hataları (ör. Ollama çalışmıyor)
+   yakalanıp kullanıcıya mesaj olarak gösterilir.
+6. Küçük yerel modeller için: Ollama'ya giden şemalarda isteğe bağlı parametrelerin `anyOf: [X, null]`
+   yapısı `X`'e sadeleştirilir ve liste beklenen parametre string gelirse listeye çevrilir
+   (Qwen aksi halde `"fields": "emails"` gönderebiliyor).
+
+### Test senaryoları
+
+```bash
+uv run python scripts/run_scenarios.py
+```
+
+6 senaryoyu (tek araç, çoklu araç, ara sonuca göre karar, araçsız istek, başarısız çağrı ve tekrar deneme, geçersiz kullanıcı isteği) çalıştırır
+ve sonuç tablosunu (her senaryonun süresiyle birlikte) [results/scenarios.md](results/scenarios.md) dosyasına yazar.
+
+## MCP Server'ı Ayrıca Çalıştırma
 
 MCP Server'ı stdio üzerinden başlatmak (normalde agent tarafından alt süreç olarak başlatılır):
 

@@ -5,7 +5,10 @@ description = "MCP tabanlı Türkçe Metin Analiz Ajanı"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "google-genai>=2.33.0",
     "mcp[cli]>=2.3,<3",
+    "ollama>=0.6.5",
+    "python-dotenv>=1.2.4",
 ]
 
 [dependency-groups]

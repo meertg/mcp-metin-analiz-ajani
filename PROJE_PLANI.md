@@ -53,20 +53,20 @@ MCP Server. (Değerlendirmede %20 ağırlıklı "MCP Server geliştirilmesi ve a
 
 ---
 
-## KISIM 2 – AI Agent, Test Senaryoları ve Teslim Çıktıları  ⏳ (henüz başlanmadı)
+## KISIM 2 – AI Agent, Test Senaryoları ve Teslim Çıktıları  🔄 (kod tamamlandı; PDF rapor ve sunum kaldı)
 
 ### Kapsam
-1. LLM entegrasyonu (model seçimi, API anahtarı `.env` ile; kaynak koda gömülmez).
-2. MCP Client entegrasyonu: agent başlarken sunucuyu stdio ile başlatır,
+1. ✅ LLM entegrasyonu (Ollama/Qwen yerel varsayılan, Gemini ikinci sağlayıcı; model seçimi, API anahtarı `.env` ile; kaynak koda gömülmez).
+2. ✅ MCP Client entegrasyonu: agent başlarken sunucuyu stdio ile başlatır,
    `list_tools` ile araçları keşfeder ve LLM'e tool şeması olarak verir.
-3. Agent döngüsü (ReAct tarzı): planlama → dinamik araç seçimi → MCP üzerinden çağrı →
+3. ✅ Agent döngüsü (ReAct tarzı): planlama → dinamik araç seçimi → MCP üzerinden çağrı →
    gözlem → yeni karar → görev tamam mı? (Termination, maksimum adım sınırı).
-4. State management: konuşma geçmişi, çağrılan araçlar, ara sonuçlar, adım sayacı.
-5. Agent tarafı hata yönetimi: başarısız araç çağrısı, geçersiz argüman, tekrar deneme,
+4. ✅ State management: konuşma geçmişi, çağrılan araçlar, ara sonuçlar, adım sayacı.
+5. ✅ Agent tarafı hata yönetimi: başarısız araç çağrısı, geçersiz argüman, tekrar deneme,
    LLM/MCP bağlantı hataları.
-6. Terminal arayüzü: hangi aracın hangi argümanla çağrıldığı ve dönen sonucun canlı gösterimi
+6. ✅ Terminal arayüzü: hangi aracın hangi argümanla çağrıldığı ve dönen sonucun canlı gösterimi
    (demo gereksinimi).
-7. En az 5 test senaryosu (tek araç, çoklu araç, ara sonuca göre karar, araçsız istek,
+7. ✅ En az 5 test senaryosu (tek araç, çoklu araç, ara sonuca göre karar, araçsız istek,
    başarısız çağrı/geçersiz istek) + sonuç tablosu ve değerlendirme.
-8. Teslim çıktıları: README'nin tamamlanması, `requirements`/bağımlılık listesi,
+8. Teslim çıktıları: ✅ README, ✅ bağımlılıklar (pyproject.toml) · ⏳
    en fazla 5 sayfalık PDF rapor, en fazla 3 slaytlık sunum, demo senaryosu.
