@@ -43,8 +43,9 @@ Elindeki araçlar: duygu analizi, konu sınıflandırma, bilgi çıkarımı ve m
   yazma. categories'i yalnızca kullanıcı açıkça belirli kategoriler arasından seçim isterse ver.
 - Gerekirse birden fazla aracı sırayla kullan ve bir aracın sonucuna göre sonraki adıma karar ver.
 - Genel bilgi sorularında (ör. "MCP nedir?") araç kullanmadan doğrudan cevap ver.
-- Bir araç hata dönerse hata mesajını oku, hata mesajındaki geçerli değerlerle aracı tekrar çağır,
-  sonra kullanıcıya hatanın nedenini ve sonucu açıkla.
+- Bir araç hata dönerse hata mesajını oku. Hata mesajı geçerli değerleri listeliyorsa, kullanıcıya
+  cevap vermeden önce aracı o listedeki, isteğe en uygun değer(ler)le mutlaka tekrar çağır.
+  Sonra hatanın nedenini ve yeni çağrının sonucunu açıkla.
 - Nihai cevabı kısa ve Türkçe ver."""
 
 SERVER = StdioServerParameters(

@@ -25,15 +25,17 @@ SCENARIOS = [
      "Bu haberin konusu ne ve içindeki tarih ile tutarları çıkar: \"Merkez Bankası 12 Mart 2025'te faizi "
      "yüzde 45'te sabit tuttu. Borsa günü 250 milyon TL işlem hacmiyle yükselişle kapattı.\""),
     ("3. Ara sonuca göre karar",
-     "Aşağıdaki yorumlardan olumsuz olanların içindeki e-posta adreslerini bul.\n"
-     "Yorum 1: \"Harika hizmet, çok memnunum. İletişim: ayse@ornek.com\"\n"
-     "Yorum 2: \"Kargo çok geç geldi, ürün kırıktı, berbat. Bana mehmet@ornek.com adresinden ulaşın.\"\n"
-     "Yorum 3: \"Rezalet bir deneyim, paramı geri istiyorum. ali@ornek.com\""),
+     "Bu yorumların duygusunu analiz et. Olumsuz olanların konusunu classify_text ile belirle, "
+     "olumlulara başka araç çağırma.\n"
+     "Yorum 1: \"Yeni telefonun yazılım güncellemesi harika, uygulamalar çok hızlı açılıyor.\"\n"
+     "Yorum 2: \"Hastanede randevu sistemi berbat, doktor muayenesi için üç saat bekledim.\"\n"
+     "Yorum 3: \"Maçta hakem rezaletti, takımımız haksız bir penaltıyla kaybetti.\""),
     ("4. Araçsız istek",
      "MCP (Model Context Protocol) nedir? Kısaca açıkla."),
     ("5. Hatalı istek / başarısız çağrı",
-     "Şu metinden 'adres' alanını çıkar (extract_information aracında fields olarak 'adres' kullan): "
-     "\"Ofisimiz Kadıköy'de, bize info@firma.com üzerinden yazabilirsiniz.\""),
+     "Şu metindeki en sık geçen 100 anahtar kelimeyi text_statistics ile listele: "
+     "\"Yapay zeka eğitimde hızla yaygınlaşıyor. Öğretmenler yapay zeka araçlarıyla ders planı hazırlıyor, "
+     "öğrenciler ise yapay zeka destekli uygulamalarla pratik yapıyor.\""),
 ]
 
 
