@@ -32,6 +32,9 @@ MAX_STEPS = 8                # bir istekte en fazla kaç LLM çağrısı yapıla
 RETRY_WAITS = [5, 10]        # geçici hatalarda tekrar denemeden önce beklenecek saniyeler
 RETRY_CODES = {429, 503}     # 429: rate limit, 503: model aşırı yoğun / meşgul
 TIMEOUTS = {"gemini": 60, "ollama": 180}  # cevapsız kalan istek kaç sn sonra kesilir
+HISTORY_TURNS = 3            # geçmişte tutulacak kullanıcı isteği sayısı (yenisi dahil)
+CUT_WARNING = ("[Uyarı: cevap, modelin context sınırı dolduğu için kesildi. 'yeni' yazarak geçmişi "
+               "sıfırlayın veya .env'de OLLAMA_NUM_CTX'i artırın.]")
 
 SYSTEM_PROMPT = """Sen Türkçe ağırlıklı bir metin analiz asistanısın.
 Elindeki araçlar: duygu analizi, konu sınıflandırma, bilgi çıkarımı ve metin istatistikleri.
@@ -107,15 +110,18 @@ def make_llm() -> dict:
     if provider == "ollama":
         client = ollama.AsyncClient(host=os.getenv("OLLAMA_HOST", "http://localhost:11434"))
         models = [os.getenv("OLLAMA_MODEL", "qwen3.5:9b-q4_K_M"), os.getenv("OLLAMA_FALLBACK_MODEL")]
+        # Ollama varsayılan context'i (4096 token) birkaç istekten sonra doluyor:
+        num_ctx = int(os.getenv("OLLAMA_NUM_CTX", "16384"))
     elif provider == "gemini":
         api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
             raise RuntimeError("GEMINI_API_KEY bulunamadı. .env.example dosyasını .env olarak kopyalayıp anahtarı yazın.")
         client = genai.Client(api_key=api_key)
         models = [os.getenv("GEMINI_MODEL", "gemini-3.8-flash"), os.getenv("GEMINI_FALLBACK_MODEL")]
+        num_ctx = None  # Gemini'nin context penceresi çok geniş, ayar gerekmez
     else:
         raise RuntimeError(f"Geçersiz LLM_PROVIDER: {provider} (ollama veya gemini olmalı)")
-    return {"provider": provider, "client": client, "models": [m for m in models if m]}
+    return {"provider": provider, "client": client, "models": [m for m in models if m], "num_ctx": num_ctx}
 
 
 def simplify_schema(schema: dict) -> dict:
@@ -165,12 +171,19 @@ async def call_model(llm: dict, model: str, history: list, tools) -> tuple[objec
             messages=[{"role": "system", "content": SYSTEM_PROMPT}] + history,
             tools=tools,
             think=False,  # Qwen'in düşünme modu kapalı: her adım çok daha hızlı
-            options={"temperature": 0},  # aynı istekte aynı karar (demo tekrarlanabilir olsun)
+            options={
+                "temperature": 0,             # aynı istekte aynı karar (demo tekrarlanabilir olsun)
+                "num_ctx": llm["num_ctx"],    # context penceresi (token)
+            },
         )
         msg = response.message
         calls = [{"id": None, "name": tc.function.name, "args": dict(tc.function.arguments or {})}
                  for tc in (msg.tool_calls or [])]
-        return msg, msg.content or "", calls
+        text = msg.content or ""
+        if response.done_reason == "length":  # context doldu, cevap yarıda kesildi
+            print(f"   {CUT_WARNING}")
+            text += f"\n\n{CUT_WARNING}"
+        return msg, text, calls
 
     config = types.GenerateContentConfig(
         system_instruction=SYSTEM_PROMPT,
@@ -230,17 +243,34 @@ def short(value: object, limit: int = 300) -> str:
     return text if len(text) <= limit else text[:limit] + " ..."
 
 
+def is_user_request(msg) -> bool:
+    """Mesaj kullanıcının yazdığı bir istek mi? (Gemini'de araç sonuçları da role=user olur.)"""
+    if isinstance(msg, dict):
+        return msg.get("role") == "user"
+    return msg.role == "user" and bool(msg.parts) and msg.parts[0].text is not None
+
+
+def trim_history(history: list) -> None:
+    """Geçmişte yalnızca son HISTORY_TURNS - 1 isteği (ve onlara ait araç mesajlarını) bırakır.
+    Kesim her zaman bir kullanıcı isteğinin başından yapılır; böylece bir araç çağrısı
+    sonucundan ayrılmaz."""
+    starts = [i for i, msg in enumerate(history) if is_user_request(msg)]
+    if len(starts) >= HISTORY_TURNS:
+        del history[:starts[-(HISTORY_TURNS - 1)]]
+
+
 async def run_agent(session, llm: dict, mcp_tools: list, history: list, user_input: str) -> dict:
     """Bir kullanıcı isteğini agent döngüsüyle işler.
 
     State:
-        history    – tüm konuşma geçmişi (istekler arasında korunur)
+        history    – konuşma geçmişi (istekler arasında korunur, son HISTORY_TURNS istekle sınırlı)
         tool_calls – bu istekte çağrılan araçlar: araç, argüman, sonuç, is_error
         step       – adım sayacı (LLM çağrısı sayısı)
     """
     provider = llm["provider"]
     tools = llm_tools(provider, mcp_tools)
     schemas = {t.name: t.input_schema for t in mcp_tools}
+    trim_history(history)
     history.append(user_message(provider, user_input))
     tool_calls = []
 
@@ -252,7 +282,10 @@ async def run_agent(session, llm: dict, mcp_tools: list, history: list, user_inp
         history.append(assistant_msg)
 
         if not calls:  # araç istenmedi → nihai cevap, görev tamam
-            return {"answer": text, "tool_calls": tool_calls, "steps": step, "ok": True}
+            if not text.strip():
+                return {"answer": f"[Uyarı: model boş cevap döndü.] {CUT_WARNING}",
+                        "tool_calls": tool_calls, "steps": step, "ok": False}
+            return {"answer": text, "tool_calls": tool_calls, "steps": step, "ok": CUT_WARNING not in text}
 
         # LLM'in istediği her aracı MCP üzerinden çağır, sonuçları geri ver
         results = []

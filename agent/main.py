@@ -2,7 +2,7 @@
 
 Çalıştırma:
     uv run python -m agent.main
-Çıkmak için: q, exit veya Ctrl+C
+Çıkmak için: q, exit veya Ctrl+C · Geçmişi sıfırlamak için: yeni
 """
 
 from __future__ import annotations
@@ -27,13 +27,17 @@ async def main() -> None:
             mcp_tools = await discover_tools(session)
             print(f"LLM: {llm['provider']} – model: {' → yedek: '.join(llm['models'])}")
             print(f"MCP araçları keşfedildi: {', '.join(t.name for t in mcp_tools)}")
-            print("Çıkmak için 'q' yazın.\n")
+            print("Çıkmak için 'q', geçmişi sıfırlamak için 'yeni' yazın.\n")
 
             history = []  # konuşma geçmişi istekler arasında korunur
             while True:
                 user_input = input("Siz: ").strip()
                 if user_input.lower() in {"q", "exit", "quit"}:
                     break
+                if user_input.lower() == "yeni":
+                    history.clear()
+                    print("(Geçmiş sıfırlandı, yeni konuşma başladı.)\n")
+                    continue
                 if not user_input:
                     continue
                 result = await run_agent(session, llm, mcp_tools, history, user_input)

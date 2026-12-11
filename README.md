@@ -37,6 +37,7 @@ cp .env.example .env
 |---|---|
 | `LLM_PROVIDER` | `ollama` (varsayılan, yerel) veya `gemini` |
 | `OLLAMA_MODEL` / `OLLAMA_FALLBACK_MODEL` | Ana / yedek yerel model (varsayılan `qwen3.5:9b-q4_K_M` / `qwen3.5:4b-q4_K_M`) |
+| `OLLAMA_NUM_CTX` | Context penceresi, token (varsayılan `16384`; Ollama'nın kendi varsayılanı 4096 birkaç istekten sonra doluyor) |
 | `GEMINI_API_KEY` | Yalnızca Gemini için (https://aistudio.google.com/apikey) |
 | `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL` | Ana / yedek Gemini modeli |
 
@@ -93,6 +94,8 @@ Böylece agent hatayı okuyup düzeltilmiş argümanlarla yeniden deneyebilir.
 uv run python -m agent.main
 ```
 
+Komutlar: `yeni` geçmişi sıfırlar (yeni konuşma), `q` çıkar.
+
 Agent başlarken MCP Server'ı alt süreç olarak (stdio) başlatır, `list_tools` ile araçları keşfeder
 ve LLM'e tool şeması olarak verir. Her adımda çağrılan araç, argümanları ve dönen sonuç yazdırılır:
 
@@ -111,6 +114,9 @@ Ajan: Yorumun duygusu olumlu.
 2. LLM araç isterse araç **MCP `call_tool`** ile çağrılır, sonuç LLM'e geri verilir, LLM tekrar karar verir.
 3. LLM araç istemezse cevabı nihai cevaptır (görev tamam). En fazla 8 adım (`MAX_STEPS`).
 4. State: konuşma geçmişi (istekler arasında korunur) + çağrılan araçlar listesi (araç, argüman, sonuç, `is_error`).
+   Context'in dolmaması için geçmişte yalnızca son 3 kullanıcı isteği ve onlara ait araç mesajları tutulur
+   (`HISTORY_TURNS`); kesim her zaman bir isteğin başından yapılır, araç sonucu çağrısından ayrılmaz.
+   Ollama cevabı context sınırı yüzünden kesilirse (`done_reason="length"`) veya boş gelirse kullanıcıya uyarı verilir.
 5. Hata yönetimi: `is_error=true` dönen sonuç LLM'e hata olarak iletilir, LLM argümanı
    düzeltip tekrar deneyebilir. 429 (rate limit), 503 (model yoğun) hatalarında ve zaman aşımında
    (Gemini 60 sn, Ollama 180 sn) 5/10 sn bekleyip yeniden denenir; yine başarısız olursa yedek modele
