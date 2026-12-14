@@ -9,12 +9,14 @@ Proje iki kısımdan oluşur (ayrıntılar: [PROJE_PLANI.md](PROJE_PLANI.md)):
 | Kısım | İçerik | Durum |
 |---|---|---|
 | 1 | MCP Server + 4 MCP aracı + testler | ✅ Tamamlandı |
-| 2 | LLM agent (Ollama / Gemini), MCP Client döngüsü, test senaryoları | ✅ Kod tamamlandı (rapor/sunum bekliyor) |
+| 2 | LLM agent (Ollama / Gemini), MCP Client döngüsü, test senaryoları | ✅ Tamamlandı |
 
 ## Gereksinimler
 
 - Python 3.10+ (geliştirmede 3.12 kullanıldı)
 - [uv](https://docs.astral.sh/uv/) (önerilen) — `brew install uv`
+- Agent için bir LLM: [Ollama](https://ollama.com) (yerel, varsayılan) veya Gemini API anahtarı (bkz. [LLM ayarları](#llm-ayarları-env)).
+  MCP Server ve testler LLM olmadan çalışır.
 
 ## Kurulum
 
@@ -62,7 +64,7 @@ agent/
   main.py                   # Terminal arayüzü (input döngüsü)
 scripts/
   inspect_server.py         # MCP Client ile araç keşfi + örnek çağrılar (demo / sağlık kontrolü)
-  run_scenarios.py          # 5 test senaryosunu çalıştırıp results/scenarios.md'yi üretir
+  run_scenarios.py          # 6 test senaryosunu çalıştırıp results/scenarios.md'yi üretir
 results/
   scenarios.md              # Senaryo sonuç tablosu
 tests/
@@ -160,6 +162,8 @@ uv run mcp dev server/text_analysis_server.py
 ```bash
 uv run pytest -v
 ```
+
+52 test, LLM gerektirmez:
 
 - `tests/test_nlp_tools.py`: her aracın doğruluk ve hata durumları.
 - `tests/test_mcp_server.py`: sunucuyu gerçek bir alt süreç olarak başlatıp MCP üzerinden
